@@ -7,8 +7,7 @@
  
 Code, per-clip features and results for the IRIS 2027 paper and poster:
 
-> Siddhi Dhoke. **Does Early Warning Survive Source and Position Controls? A Bias-Aware Evaluation of Interpretable Dashcam Cues on the Car Crash Dataset.** IRIS 2027, IIT Madras.
- 
+> . **Does Early Warning Survive Source and Position Controls? A Bias-Aware Evaluation of Interpretable Dashcam Cues on the Car Crash Dataset.**
 **DriveSense** is a lightweight, interpretable pipeline for single-dashcam collision anticipation: YOLOv8 + ByteTrack, two calibration-free time-to-contact (TTC) cues (from box growth and from optical-flow divergence), scene and flow statistics, and gradient-boosted trees with TreeSHAP. We use it as a probe to ask a different question: **do high anticipation scores on the Car Crash Dataset (CCD) actually measure early-warning ability?**
  
 ---
