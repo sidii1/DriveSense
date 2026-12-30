@@ -5,7 +5,7 @@
 [![XGBoost](https://img.shields.io/badge/XGBoost-Gradient%20Boosted%20Trees-FF6600.svg)](https://xgboost.readthedocs.io)
 [![SHAP](https://img.shields.io/badge/TreeSHAP-Explainability-brightgreen.svg)](https://shap.readthedocs.io)
  
-Code, per-clip features and results for the IRIS 2027 paper and poster:
+Code, per-clip features and results:
 
 > . **Does Early Warning Survive Source and Position Controls? A Bias-Aware Evaluation of Interpretable Dashcam Cues on the Car Crash Dataset.**
 **DriveSense** is a lightweight, interpretable pipeline for single-dashcam collision anticipation: YOLOv8 + ByteTrack, two calibration-free time-to-contact (TTC) cues (from box growth and from optical-flow divergence), scene and flow statistics, and gradient-boosted trees with TreeSHAP. We use it as a probe to ask a different question: **do high anticipation scores on the Car Crash Dataset (CCD) actually measure early-warning ability?**
@@ -28,7 +28,7 @@ On CCD, three different findings are routinely conflated. We test them separatel
 1. A **bias-aware evaluation protocol** testing the three levels separately: a first-second leakage test, a crash-versus-normal control of cue dynamics, and a within-accident protocol with clip-position controls.
 2. A **quantitative decomposition of CCD source bias** by cue family (encoding, scene, kinematic, motion).
 3. A **reliability analysis of interpretable cues**: two calibration-free TTC cues, effect sizes for 14 cues, kinematic ablations, and TreeSHAP attributions that *explain* a clip-start shortcut.
-### New checks after submission (29 December 2026, not in the paper)
+### New checks
 - **Clock on other datasets.** Clip time alone, from published annotations only, gives AUC **0.86** on DoTA (4,114 clips) and **0.83** on A3D (1,303 clips), against 0.99 on CCD. No model was run on DoTA or A3D, and the two share 44 source videos.
 - **Larger retest.** The time-matched test, cross-validated on all accident clips (1,437 usable), gives a fused AUC of **0.59 [0.54, 0.64]**. The paper reports 0.63 [0.53, 0.72] on 289 test clips. The retest includes those test clips, so it is not an independent replication.
 - **Box growth.** The 0.67 reported below falls to 0.58 [0.53, 0.62] in the larger retest, so we no longer treat it as a lead.
