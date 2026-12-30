@@ -5,8 +5,9 @@
 [![XGBoost](https://img.shields.io/badge/XGBoost-Gradient%20Boosted%20Trees-FF6600.svg)](https://xgboost.readthedocs.io)
 [![SHAP](https://img.shields.io/badge/TreeSHAP-Explainability-brightgreen.svg)](https://shap.readthedocs.io)
  
-Code, per-clip features and results for the paper:
- 
+Code, per-clip features and results for the IRIS 2027 paper and poster:
+
+> . **Does Early Warning Survive Source and Position Controls? A Bias-Aware Evaluation of Interpretable Dashcam Cues on the Car Crash Dataset.**
 **DriveSense** is a lightweight, interpretable pipeline for single-dashcam collision anticipation: YOLOv8 + ByteTrack, two calibration-free time-to-contact (TTC) cues (from box growth and from optical-flow divergence), scene and flow statistics, and gradient-boosted trees with TreeSHAP. We use it as a probe to ask a different question: **do high anticipation scores on the Car Crash Dataset (CCD) actually measure early-warning ability?**
  
 ---
@@ -27,10 +28,16 @@ On CCD, three different findings are routinely conflated. We test them separatel
 1. A **bias-aware evaluation protocol** testing the three levels separately: a first-second leakage test, a crash-versus-normal control of cue dynamics, and a within-accident protocol with clip-position controls.
 2. A **quantitative decomposition of CCD source bias** by cue family (encoding, scene, kinematic, motion).
 3. A **reliability analysis of interpretable cues**: two calibration-free TTC cues, effect sizes for 14 cues, kinematic ablations, and TreeSHAP attributions that *explain* a clip-start shortcut.
+### New checks after submission (29 December 2026, not in the paper)
+- **Clock on other datasets.** Clip time alone, from published annotations only, gives AUC **0.86** on DoTA (4,114 clips) and **0.83** on A3D (1,303 clips), against 0.99 on CCD. No model was run on DoTA or A3D, and the two share 44 source videos.
+- **Larger retest.** The time-matched test, cross-validated on all accident clips (1,437 usable), gives a fused AUC of **0.59 [0.54, 0.64]**. The paper reports 0.63 [0.53, 0.72] on 289 test clips. The retest includes those test clips, so it is not an independent replication.
+- **Box growth.** The 0.67 reported below falls to 0.58 [0.53, 0.62] in the larger retest, so we no longer treat it as a lead.
+- **False alerts.** The fused model alerts on 56 of 600 normal test clips, roughly 90 false alerts per hour. This is a rough estimate from short clips.
+
 ### Positive results that remain
 - A reusable protocol and per-cue effect sizes.
 - Central flow magnitude rises and detection coverage falls toward impact more in accident than in normal clips.
-- Box-growth TTC has the highest single-group AUC under time matching (0.67, 95% CI [0.58, 0.75]) — a lead for future work, not evidence of early warning.
+- Box-growth TTC has the highest single-group AUC under time matching (0.67, 95% CI [0.58, 0.75]) — not evidence of early warning, and it did not hold up in the larger retest above.
 - Released code, per-clip features and results.
 ---
  
@@ -176,16 +183,16 @@ For the original fused within-accident model, far frames in the first 0.9 s rece
 - **Time-matched evaluation** rests on 87 late-onset clips with negatives and 202 early-onset clips with positives, which may differ in content.
 - CCD clips last **5 s**, capping lead time.
 - Detector and tracker losses were **not separated**; box-growth TTC was **not validated against measured range**.
-- Each model was **trained once** (no seed variance).
+- Only the fused time-matched model was **retrained over seeds** (five seeds); the other paper results use one training run.
 - **No new deep model** was trained; published CCD results may not be comparable given these confounds.
-- **Only CCD** was evaluated; whether the position confound affects other anticipation datasets is untested.
+- **Models were evaluated on CCD only.** The clock-only check now covers DoTA and A3D, but no model was tested there.
 - **Level 3 CIs are not corrected** for multiple comparisons across the cue groups and protocols.
 ---
  
 ## Repository structure
  
 ```
-DriveSense/
+DriveSense/automotive-vision-pipeline/
 ├── experiments/
 │   ├── exp3_ccd/                  # CCD audit and the three-level evaluation (paper results)
 │   │   ├── perception/            # YOLOv8 + ByteTrack, optical flow, scene, kinematics
@@ -198,16 +205,16 @@ DriveSense/
 │   │   ├── 06_within_clip.py              # Level 3 (within-accident protocol)
 │   │   ├── 08_runtime.py
 │   │   ├── 09_extra_macros.py
-│   │   ├── 10_within_robustness.py        # time controls, ablations, TreeSHAP figure
-│   │   ├── 11_cue_table.py                # Level 2 per-cue table
+│   │   ├── 12_seeds_permutation.py        # five seeds and permutation test for the 0.63
+│   │   ├── 13_position_checks.py          # clock 0.99, clip start removed 0.85, placebo 0.51
+│   │   ├── 14_clock_other_datasets.py     # after submission: clock on DoTA and A3D
+│   │   ├── 15_retest_all_clips.py         # after submission: retest on all accident clips
 │   │   ├── config.py, utils.py
 │   │   ├── README_exp3.md                 # full ordered list of scripts
 │   │   └── results/                       # per-clip features, result CSV/JSON
 │   └── exp1_crss/                 # supplementary CRSS experiment (NOT part of the IRIS paper)
-├── paper/                         # LaTeX source; every number is auto-generated from the scripts above
-│   └── scripts/pilot.py           # audit of all 1,500 accident clips
 ├── docs/
-└── legacy/                        # retired prototype — see note below
+└── src/, web/, models/, outputs/  # retired prototype — see note below
 ```
  
 > **Legacy prototype.** An early version of this repository (dashboard + "Models A/B/C") was trained on **synthetic labels computed as a formula of the input features**, so its reported "fusion lift" reproduced the label generator, not real-world behaviour. Its probabilities are **not validated** and saturate on real footage. It is kept in `legacy/` for reference only; none of its results appear in the paper, and the real-label, clip-level protocol above was designed in response to it.
@@ -218,6 +225,7 @@ DriveSense/
  
 ```bash
 # 1. Environment (Python 3.12+)
+cd automotive-vision-pipeline
 python -m pip install -r experiments/exp3_ccd/requirements_exp3.txt
  
 # 2. Data — NOT redistributed here; obtain from the providers and follow their licenses
@@ -233,18 +241,18 @@ python experiments/exp3_ccd/03_temporal_analysis.py
 # 4. Three-level evaluation and figures/tables
 python experiments/exp3_ccd/04_anticipation_eval.py
 python experiments/exp3_ccd/06_within_clip.py
-python experiments/exp3_ccd/10_within_robustness.py
-python experiments/exp3_ccd/11_cue_table.py
 python experiments/exp3_ccd/08_runtime.py
 python experiments/exp3_ccd/09_extra_macros.py
-python paper/scripts/pilot.py <results_dir> paper/
 #    See experiments/exp3_ccd/README_exp3.md for the authoritative script order.
  
-# 5. Build the paper (needs Springer's svproc class from the LNEE proceedings template)
-cd paper && pdflatex main && pdflatex main
+# 5. Poster checks (steps 13 and 15 need no video: they use the committed features)
+python experiments/exp3_ccd/13_position_checks.py
+python experiments/exp3_ccd/15_retest_all_clips.py
+#    Step 14 needs the DoTA and A3D annotation repositories; see the top of the script.
+python experiments/exp3_ccd/14_clock_other_datasets.py --dota <DoTA>/dataset --a3d <tad-IROS2019>/datasets/A3D_labels.pkl
 ```
  
-**Reproducibility notes:** official CCD train/test lists; clip-level splits (never frame-level); thresholds fixed on held-out training clips; 1,000-resample bootstrap over clips; Holm correction for the cue-level tests; every number in the paper comes from an auto-generated macro file. Per-clip feature tables and result CSVs are included under `experiments/exp3_ccd/results/`.
+**Reproducibility notes:** official CCD train/test lists; clip-level splits (never frame-level); thresholds fixed on held-out training clips; 1,000-resample bootstrap over clips; Holm correction for the cue-level tests; Per-clip feature tables and result CSVs are included under `automotive-vision-pipeline/experiments/exp3_ccd/results/`.
  
 ---
  
