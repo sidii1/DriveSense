@@ -1,0 +1,9 @@
+ultralytics>=8.2
+opencv-python
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+xgboost
+shap
